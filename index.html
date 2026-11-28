@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mileage Log Local</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png">
+<meta name="theme-color" content="#123f52">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<main>
+<header class="masthead">
+  <div><p class="eyebrow">MESSIAH LUTHERAN CHURCH</p><h1>Mileage Log</h1></div>
+  <details id="setup">
+    <summary>Address lookup <span id="key-state"></span></summary>
+    <form id="google-form">
+      <p>Enable <a href="https://console.cloud.google.com/apis/library/places.googleapis.com">Places API (New)</a> in a billing-enabled Google Cloud project. Create an <a href="https://console.cloud.google.com/apis/credentials">API key</a> restricted to Places API (New).</p>
+      <label for="google-key">Google Places API key</label><input id="google-key" type="password" required autocomplete="off"><button>Verify and save Google key</button>
+      <p id="google-status" role="status"></p></form>
+    <form id="key-form">
+      <p>Add a <a href="https://myprojects.geoapify.com/" target="_blank" rel="noopener">Geoapify API key</a> for driving distances.</p>
+      <label for="key">Geoapify API key</label>
+      <div class="actions"><input id="key" type="password" required autocomplete="off"><button>Save key</button></div>
+      <p>Google supplies suggestions. Geoapify matches your selected address and calculates mileage. Entries stay on this Mac.</p>
+      <p id="key-message" role="status"></p>
+    </form>
+    <details id="shortcuts"><summary>Set Church and Home</summary><p>Enter an address in Starting location or Stop 1, then select it here.</p><div id="shortcut-settings"></div><p id="shortcut-msg" role="status"></p></details>
+  </details>
+</header>
+<section class="folder-bar"><button id="folder">Open mileage folder</button> <button id="install" class="secondary" hidden>Install app</button> <span id="folder-status" role="status">Choose your mileage records folder.</span> <span id="offline-status" role="status"></span></section>
+<section class="panel entry" aria-labelledby="entry-title">
+<h2 id="entry-title">Log a trip</h2>
+<form id="entry">
+  <div class="grid">
+    <label>Trip date <input id="date" type="date" required></label>
+    <div class="field"><label for="from">Starting location</label><input id="from" data-1p-ignore maxlength="250" autocomplete="off" aria-controls="from-list" placeholder="Address or place name" required><div id="from-list" class="suggestions" hidden></div></div>
+  </div>
+  <div id="stops"></div>
+  <div class="actions"><button type="button" class="secondary" id="add-stop">Add stop</button><button type="button" class="quiet" id="remove-stop" hidden>Remove last stop</button></div>
+  <label class="round"><input id="round" type="checkbox"> <span id="return-label">Return to starting location</span></label>
+  <label id="back-box" hidden>Return miles <input id="back" type="number" step=".01" min=".01" max="10000" placeholder="Calculated on save"></label>
+  <p id="estimate" aria-live="polite"></p>
+  <div class="actions">
+    <button type="submit" id="save" disabled>Save trip</button>
+    <button type="button" id="calculate" class="quiet">Calculate miles</button>
+    <button type="button" id="cancel" class="quiet" hidden>Cancel edit</button>
+  </div>
+  <p id="feedback" role="status"></p>
+</form>
+</section>
+<section class="panel report" aria-labelledby="report-title">
+<div class="report-head">
+  <div><p class="eyebrow print-only">MESSIAH LUTHERAN CHURCH</p><h2 id="report-title">Mileage reimbursement</h2><p id="print-period"></p></div>
+  <div class="check"><span>Amount to reimburse</span><strong id="total">$0.00</strong></div>
+</div>
+<div class="filters">
+  <label>Submitted by <input id="name" value="Steve Miller" maxlength="100"></label>
+  <label>Period start <input id="period-start" type="date"></label>
+  <label>Period end <input id="period-end" type="date"></label>
+  <button id="all" class="quiet">All dates</button>
+</div>
+<p id="subtotal"></p>
+<div class="scroll">
+<table>
+  <thead><tr><th>Date</th><th>From / To</th><th>Purpose</th><th class="num">Miles</th><th class="num">Rate</th><th class="num">Parking</th><th class="num">Total</th><th class="row-actions">Edit</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+</div>
+<p id="empty">No entries in this period.</p>
+<div class="actions export"><button id="print" class="secondary">Print / Save PDF</button><button id="csv" class="secondary">Export period CSV</button><button id="csv-all" class="quiet">Export all CSV</button></div>
+<p class="sources">Business rates from the <a href="https://www.irs.gov/tax-professionals/standard-mileage-rates">IRS</a>. Routing and address matching by <a href="https://www.geoapify.com/">Geoapify</a>. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
+</section>
+</main>
+</body>
+</html>
