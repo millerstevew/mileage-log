@@ -1,4 +1,4 @@
-const cacheName = 'mileage-local-shell-v1';
+const cacheName = 'mileage-local-shell-v2';
 const assets = ['./','./index.html','./app.js','./core.mjs','./maps.mjs','./local.js','./style.css','./rates.json','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(c=>c.addAll(assets)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));

@@ -1,4 +1,4 @@
-import {rowsForTrip,place} from './core.mjs';
+import {rowsForTrip,place,isTripFile,nextTripName,dailyTripFile} from './core.mjs';
 import {maps} from './maps.mjs';
 const rates=await (await fetch('./rates.json')).json();
 const credentials=JSON.parse(localStorage.getItem('map-credentials') || '{}');
@@ -36,15 +36,30 @@ async function writeFile(name,data) {
   await writer.write(JSON.stringify(data,null,2)+'\n');
   await writer.close();
 }
-const tripFile=/^trip-[a-f0-9-]{36}\.json$/i;
-async function records() {
-  const entries=[];
+async function readTrips() {
+  const trips=[];
   if(folder) for await(const name of folder.keys()) {
-    if(!tripFile.test(name))continue;
+    if(!isTripFile(name)) continue;
     const rows=await readFile(name,[]);
-    if(!Array.isArray(rows))throw new Error('Invalid trip file: '+name);
-    entries.push(...rows);
+    if(!Array.isArray(rows)) throw new Error('Invalid trip file: '+name);
+    trips.push({name,rows});
   }
+  return trips;
+}
+async function writeNewTrip(name,rows) {
+  const handle=await folder.getFileHandle(name,{create:true});
+  const writer=await handle.createWritable({mode:'exclusive'});
+  try {
+    if ((await handle.getFile()).size) throw new Error('Another trip used this number. Please save again.');
+    await writer.write(JSON.stringify(rows,null,2)+'\n');
+    await writer.close();
+  } catch(error) {
+    await writer.abort().catch(()=>{});
+    throw error;
+  }
+}
+async function records() {
+  const entries=(await readTrips()).flatMap(trip=>trip.rows);
   return entries.sort((a,b)=>a.date.localeCompare(b.date)||(a.logOrder??0)-(b.logOrder??0));
 }
 export async function api(path,method='GET',data={}) {
@@ -64,22 +79,30 @@ export async function api(path,method='GET',data={}) {
       shortcuts[data.name]={...point,label:data.name,address:point.label};
       await writeFile('shortcuts.json',shortcuts);return shortcuts;
     }
+    const trips=await readTrips();
     if(path==='trip'){
-      const name='trip-'+data.tripId+'.json';
-      if(!tripFile.test(name))throw new Error('Invalid trip ID.');
-      if(!await readFile(name,null))await writeFile(name,rowsForTrip(data,rates));
+      if(!trips.some(t=>t.rows[0]?.tripId===data.tripId)){
+        const rows=rowsForTrip(data,rates);
+        await writeNewTrip(nextTripName(data.date,trips),rows);
+      }
     }else if(path==='entry'){
-      const original=(await records()).find(e=>e.id===data.id);
-      if(!original)throw new Error('This leg no longer exists.');
-      const name='trip-'+original.tripId+'.json';
-      if(!tripFile.test(name))throw new Error('Invalid trip ID.');
-      let rows=await readFile(name,[]);
+      const trip=trips.find(t=>t.rows.some(e=>e.id===data.id));
+      if(!trip)throw new Error('This leg no longer exists.');
+      const {name}=trip;
+      let rows=trip.rows;
+      const original=rows.find(e=>e.id===data.id);
       if(method==='DELETE')rows=rows.filter(e=>e.id!==data.id);
       else {
         const [updated]=rowsForTrip({...data,tripId:original.tripId,stops:[data]},rates,true);
         rows=rows.map(e=>e.id===data.id?{...updated,id:e.id,logOrder:e.logOrder}:e);
       }
-      if(rows.length)await writeFile(name,rows);else await folder.removeEntry(name);
+      if(!rows.length) await folder.removeEntry(name);
+      else if(dailyTripFile.test(name) && !name.startsWith(rows[0].date)){
+        const newName=nextTripName(rows[0].date,trips);
+        await writeNewTrip(newName,rows);
+        try { await folder.removeEntry(name); }
+        catch(error){ await folder.removeEntry(newName); throw error; }
+      }else await writeFile(name,rows);
     }else throw new Error('Unknown action.');
     return records();
   });

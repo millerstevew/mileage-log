@@ -42,3 +42,19 @@ export function rowsForTrip(data,rates,editing=false) {
   const loggedAt = Date.now();
   return rows.map(row => ({...row, logOrder:loggedAt}));
 }
+
+export const legacyTripFile = /^trip-[a-f0-9-]{36}\.json$/i;
+export const dailyTripFile = /^(\d{4}-\d{2}-\d{2}) — Mileage Log (\d{2,})\.json$/;
+export function isTripFile(name) {
+  return legacyTripFile.test(name) || dailyTripFile.test(name);
+}
+export function nextTripName(date, trips) {
+  let highest = 0;
+  let legacy = 0;
+  for (const {name, rows} of trips) {
+    const match = dailyTripFile.exec(name);
+    if (match?.[1] === date) highest = Math.max(highest, Number(match[2]));
+    if (legacyTripFile.test(name) && rows[0]?.date === date) legacy++;
+  }
+  return date+' — Mileage Log '+String(Math.max(highest,legacy)+1).padStart(2,'0')+'.json';
+}
